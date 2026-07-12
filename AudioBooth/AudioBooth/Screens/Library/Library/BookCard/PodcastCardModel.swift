@@ -66,6 +66,14 @@ final class PodcastCardModel: BookCard.Model {
       episodeContextMenu: episodeContextMenu
     )
 
+    episodeContextMenu.onAddToPlaylistRequested = { [weak self] in
+      self?.playlistSheetModel = CollectionSelectorSheetModel(
+        bookID: podcast.id,
+        episodeID: id,
+        mode: .playlists
+      )
+    }
+
     if sortBy == nil {
       observeMediaProgress()
     }
