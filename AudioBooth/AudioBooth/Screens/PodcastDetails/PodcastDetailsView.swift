@@ -698,11 +698,11 @@ extension PodcastDetailsView {
     var episodeCount: Int
     var feedURL: String?
 
-    var episodes: [Episode]
-    var searchText: String
-    var selectedFilter: EpisodeFilter
-    var selectedSort: EpisodeSort
-    var ascending: Bool
+    var episodes: [Episode] { didSet { isFilteredEpisodesCacheDirty = true } }
+    var searchText: String { didSet { isFilteredEpisodesCacheDirty = true } }
+    var selectedFilter: EpisodeFilter { didSet { isFilteredEpisodesCacheDirty = true } }
+    var selectedSort: EpisodeSort { didSet { isFilteredEpisodesCacheDirty = true } }
+    var ascending: Bool { didSet { isFilteredEpisodesCacheDirty = true } }
 
     var currentlyPlayingEpisodeID: String?
     var isPlaying: Bool
@@ -712,6 +712,9 @@ extension PodcastDetailsView {
 
     var scrollToEpisodeID: String?
     var highlightedEpisodeID: String?
+
+    private var filteredEpisodesCache: [Episode] = []
+    private var isFilteredEpisodesCacheDirty = true
 
     var episodesTitle: String {
       let filtered = filteredEpisodes.count
@@ -723,7 +726,18 @@ extension PodcastDetailsView {
       }
     }
 
+    // Filtering and sorting the full episode list is expensive for podcasts with large
+    // episode counts, so the result is cached and only recomputed when an input changes,
+    // rather than on every access (this property is read several times per render).
     var filteredEpisodes: [Episode] {
+      if isFilteredEpisodesCacheDirty {
+        filteredEpisodesCache = computeFilteredEpisodes()
+        isFilteredEpisodesCacheDirty = false
+      }
+      return filteredEpisodesCache
+    }
+
+    private func computeFilteredEpisodes() -> [Episode] {
       var result = episodes
 
       if !searchText.isEmpty {
