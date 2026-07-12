@@ -17,6 +17,7 @@ final class PodcastEpisodeContextMenuModel: PodcastEpisodeContextMenu.Model {
   private let playerManager = PlayerManager.shared
   private let downloadManager = DownloadManager.shared
   var onProgressChanged: (() -> Void)?
+  var onAddToPlaylistRequested: (() -> Void)?
 
   init(
     episodeID: String,
@@ -160,7 +161,7 @@ final class PodcastEpisodeContextMenuModel: PodcastEpisodeContextMenu.Model {
   }
 
   override func onAddToPlaylistTapped() {
-    showingPlaylistSheet = true
+    onAddToPlaylistRequested?()
   }
 
   override func onResetProgressTapped() {

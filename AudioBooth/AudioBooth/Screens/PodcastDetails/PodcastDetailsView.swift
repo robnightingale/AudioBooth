@@ -14,7 +14,6 @@ struct PodcastDetailsView: View {
 
   @State private var isDescriptionExpanded = false
   @State private var isShowingFullScreenCover = false
-  @State private var activePlaylistModel: CollectionSelectorSheet.Model?
 
   private enum CoordinateSpaces {
     case scrollView
@@ -55,11 +54,11 @@ struct PodcastDetailsView: View {
     }
     .sheet(
       isPresented: Binding(
-        get: { activePlaylistModel != nil },
-        set: { if !$0 { activePlaylistModel = nil } }
+        get: { model.playlistSheetModel != nil },
+        set: { if !$0 { model.playlistSheetModel = nil } }
       )
     ) {
-      if let sheetModel = activePlaylistModel {
+      if let sheetModel = model.playlistSheetModel {
         CollectionSelectorSheet(model: sheetModel)
       }
     }
@@ -553,15 +552,6 @@ struct PodcastDetailsView: View {
               PodcastEpisodeContextMenu(model: contextMenu)
             }
           }
-          .onChange(of: episode.contextMenu?.showingPlaylistSheet) { _, showing in
-            guard showing == true else { return }
-            episode.contextMenu?.showingPlaylistSheet = false
-            activePlaylistModel = CollectionSelectorSheetModel(
-              bookID: model.podcastID,
-              episodeID: episode.id,
-              mode: .playlists
-            )
-          }
           .background(
             episode.id == model.highlightedEpisodeID
               ? Color.accentColor.opacity(0.15)
@@ -712,6 +702,8 @@ extension PodcastDetailsView {
 
     var scrollToEpisodeID: String?
     var highlightedEpisodeID: String?
+
+    var playlistSheetModel: CollectionSelectorSheet.Model?
 
     private var filteredEpisodesCache: [Episode] = []
     private var isFilteredEpisodesCacheDirty = true
