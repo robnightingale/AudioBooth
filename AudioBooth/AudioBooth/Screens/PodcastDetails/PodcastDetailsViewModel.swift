@@ -267,6 +267,14 @@ final class PodcastDetailsViewModel: PodcastDetailsView.Model {
       contextMenu.onProgressChanged = { [weak self] in
         self?.refreshEpisodeProgress()
       }
+      contextMenu.onAddToPlaylistRequested = { [weak self] in
+        guard let self else { return }
+        playlistSheetModel = CollectionSelectorSheetModel(
+          bookID: podcastID,
+          episodeID: localEpisode.episodeID,
+          mode: .playlists
+        )
+      }
 
       return Episode(
         id: localEpisode.episodeID,
@@ -359,6 +367,14 @@ final class PodcastDetailsViewModel: PodcastDetailsView.Model {
         )
         contextMenu.onProgressChanged = { [weak self] in
           self?.refreshEpisodeProgress()
+        }
+        contextMenu.onAddToPlaylistRequested = { [weak self] in
+          guard let self else { return }
+          playlistSheetModel = CollectionSelectorSheetModel(
+            bookID: podcastID,
+            episodeID: apiEpisode.id,
+            mode: .playlists
+          )
         }
 
         return Episode(

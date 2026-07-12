@@ -22,6 +22,16 @@ struct BookCard: View {
         PodcastEpisodeContextMenu(model: model)
       }
     }
+    .sheet(
+      isPresented: Binding(
+        get: { model.playlistSheetModel != nil },
+        set: { if !$0 { model.playlistSheetModel = nil } }
+      )
+    ) {
+      if let sheetModel = model.playlistSheetModel {
+        CollectionSelectorSheet(model: sheetModel)
+      }
+    }
     .onAppear(perform: model.onAppear)
   }
 
@@ -56,6 +66,16 @@ struct BookListCard: View {
           BookCardContextMenu(model: model)
         } else if let model = model.episodeContextMenu {
           PodcastEpisodeContextMenu(model: model)
+        }
+      }
+      .sheet(
+        isPresented: Binding(
+          get: { model.playlistSheetModel != nil },
+          set: { if !$0 { model.playlistSheetModel = nil } }
+        )
+      ) {
+        if let sheetModel = model.playlistSheetModel {
+          CollectionSelectorSheet(model: sheetModel)
         }
       }
       .onAppear(perform: model.onAppear)
@@ -383,6 +403,7 @@ extension BookCard {
     let publishedYear: String?
     var contextMenu: BookCardContextMenu.Model?
     var episodeContextMenu: PodcastEpisodeContextMenu.Model?
+    var playlistSheetModel: CollectionSelectorSheet.Model?
     let hasEbook: Bool
     var isDownloaded: Bool
     let isExplicit: Bool

@@ -85,7 +85,6 @@ extension PodcastEpisodeContextMenu {
 
     var downloadState: DownloadManager.DownloadState
     var actions: Actions
-    var showingPlaylistSheet = false
 
     func onAppear() {}
     func onPlayTapped() {}

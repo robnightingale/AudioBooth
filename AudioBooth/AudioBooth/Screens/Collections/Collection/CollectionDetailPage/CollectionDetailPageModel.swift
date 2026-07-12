@@ -138,9 +138,16 @@ final class CollectionDetailPageModel: CollectionDetailPage.Model {
       do {
         switch mode {
         case .playlists:
+          // books[$0].id is the episode ID for episodes but the libraryItemID for books, so it
+          // can't be sent to the server as-is: look up the matching playlistItem to recover the
+          // (libraryItemID, episodeID) pair the batch/remove endpoint actually identifies items by.
+          let itemsToRemove = idsToRemove.compactMap { id in
+            playlistItems.first { $0.episodeID == id || ($0.episodeID == nil && $0.libraryItemID == id) }
+          }.map { PlaylistItemIdentifier(libraryItemID: $0.libraryItemID, episodeID: $0.episodeID) }
+
           let updatedPlaylist = try await audiobookshelf.playlists.removeItems(
             playlistID: collectionID,
-            items: idsToRemove
+            items: itemsToRemove
           )
 
           if updatedPlaylist.items.isEmpty {

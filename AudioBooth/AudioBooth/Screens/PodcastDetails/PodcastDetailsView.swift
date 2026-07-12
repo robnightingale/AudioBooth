@@ -14,7 +14,6 @@ struct PodcastDetailsView: View {
 
   @State private var isDescriptionExpanded = false
   @State private var isShowingFullScreenCover = false
-  @State private var activePlaylistModel: CollectionSelectorSheet.Model?
 
   private enum CoordinateSpaces {
     case scrollView
@@ -55,11 +54,11 @@ struct PodcastDetailsView: View {
     }
     .sheet(
       isPresented: Binding(
-        get: { activePlaylistModel != nil },
-        set: { if !$0 { activePlaylistModel = nil } }
+        get: { model.playlistSheetModel != nil },
+        set: { if !$0 { model.playlistSheetModel = nil } }
       )
     ) {
-      if let sheetModel = activePlaylistModel {
+      if let sheetModel = model.playlistSheetModel {
         CollectionSelectorSheet(model: sheetModel)
       }
     }
@@ -553,15 +552,6 @@ struct PodcastDetailsView: View {
               PodcastEpisodeContextMenu(model: contextMenu)
             }
           }
-          .onChange(of: episode.contextMenu?.showingPlaylistSheet) { _, showing in
-            guard showing == true else { return }
-            episode.contextMenu?.showingPlaylistSheet = false
-            activePlaylistModel = CollectionSelectorSheetModel(
-              bookID: model.podcastID,
-              episodeID: episode.id,
-              mode: .playlists
-            )
-          }
           .background(
             episode.id == model.highlightedEpisodeID
               ? Color.accentColor.opacity(0.15)
@@ -698,11 +688,11 @@ extension PodcastDetailsView {
     var episodeCount: Int
     var feedURL: String?
 
-    var episodes: [Episode]
-    var searchText: String
-    var selectedFilter: EpisodeFilter
-    var selectedSort: EpisodeSort
-    var ascending: Bool
+    var episodes: [Episode] { didSet { isFilteredEpisodesCacheDirty = true } }
+    var searchText: String { didSet { isFilteredEpisodesCacheDirty = true } }
+    var selectedFilter: EpisodeFilter { didSet { isFilteredEpisodesCacheDirty = true } }
+    var selectedSort: EpisodeSort { didSet { isFilteredEpisodesCacheDirty = true } }
+    var ascending: Bool { didSet { isFilteredEpisodesCacheDirty = true } }
 
     var currentlyPlayingEpisodeID: String?
     var isPlaying: Bool
@@ -712,6 +702,11 @@ extension PodcastDetailsView {
 
     var scrollToEpisodeID: String?
     var highlightedEpisodeID: String?
+
+    var playlistSheetModel: CollectionSelectorSheet.Model?
+
+    private var filteredEpisodesCache: [Episode] = []
+    private var isFilteredEpisodesCacheDirty = true
 
     var episodesTitle: String {
       let filtered = filteredEpisodes.count
@@ -723,7 +718,18 @@ extension PodcastDetailsView {
       }
     }
 
+    // Filtering and sorting the full episode list is expensive for podcasts with large
+    // episode counts, so the result is cached and only recomputed when an input changes,
+    // rather than on every access (this property is read several times per render).
     var filteredEpisodes: [Episode] {
+      if isFilteredEpisodesCacheDirty {
+        filteredEpisodesCache = computeFilteredEpisodes()
+        isFilteredEpisodesCacheDirty = false
+      }
+      return filteredEpisodesCache
+    }
+
+    private func computeFilteredEpisodes() -> [Episode] {
       var result = episodes
 
       if !searchText.isEmpty {
